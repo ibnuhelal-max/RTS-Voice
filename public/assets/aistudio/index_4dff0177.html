@@ -1,0 +1,126 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTS Voice</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;700&family=Noto+Naskh+Arabic&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#14213d;--mute:#5b6781;--a:#1f4e8c;--on:#fff;--hi:#e0a100;--line:#d8dee9;--side:#10233f}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1626;--card:#152238;--ink:#e6ecf7;--mute:#9aa8c2;--a:#8db7f5;--on:#0b1a30;--line:#2a3b59;--side:#091120}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Anek Bangla',sans-serif;display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;align-content:start}
+header{grid-row:1/span 3;background:var(--side);color:#fff;padding:24px 16px}h1{margin:0;font-size:2rem;border-bottom:4px solid var(--hi);display:inline-block}header p{color:#c3cde0}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;margin:4px 0;padding:10px 12px}nav button[aria-current=true]{background:var(--hi);color:#14213d;font-weight:700}
+main{padding:24px;max-width:860px;width:100%}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}h2{margin:0 0 16px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;max-width:100%}
+input:not([type=checkbox]),select,textarea{width:100%;margin:4px 0 12px}label{display:block;color:var(--mute)}button{cursor:pointer;margin:4px 6px 4px 0}:focus-visible{outline:3px solid var(--hi)}
+.go{background:var(--a);color:var(--on);border:0;font-weight:700;padding:11px 24px}button:disabled{opacity:.5}audio{width:100%;margin:8px 0}
+#msg{position:fixed;right:16px;bottom:16px;background:var(--a);color:var(--on);padding:10px 16px;border-radius:8px;max-width:90vw}#msg:empty{display:none}
+footer{grid-column:2;padding:0 24px 24px;color:var(--mute)}footer a{color:var(--a)}
+@media(max-width:720px){body{display:block}header{padding:16px}nav{display:flex;gap:4px}nav button{text-align:center;font-size:.9rem;padding:8px 4px}main{padding:12px}section{padding:16px}footer{padding:0 16px 24px}}
+</style></head><body>
+<header><h1>RTS Voice</h1><p>নিজের কণ্ঠে বাংলা, ইংরেজি, আরবি ও উর্দু</p><nav><button data-tab="tts">ভয়েস ওভার</button><button data-tab="stt">ভয়েস থেকে লেখা</button><button data-tab="cl">ভয়েস ক্লোন</button></nav></header>
+<main>
+<section id="cl"><h2>নিজের কণ্ঠ ক্লোন করুন</h2>
+<input id="name" placeholder="কণ্ঠের নাম">
+<p><b>১. নমুনা:</b> শান্ত ঘরে ১০–৩০ সেকেন্ড স্বাভাবিকভাবে বলুন</p>
+<button id="rec1">🎙️ রেকর্ড</button><input id="f1" type="file" accept="audio/*" aria-label="নমুনা ফাইল">
+<p><b>২. সম্মতি:</b> একই মাইকে নিচের বাক্যটি হুবহু পড়ুন</p>
+<select id="clang" aria-label="সম্মতির ভাষা"><option value="bn">বাংলা</option><option value="ar">العربية</option><option value="en">English</option></select><p id="phrase" dir="auto"></p>
+<button id="rec2">🎙️ রেকর্ড</button><input id="f2" type="file" accept="audio/*" aria-label="সম্মতির ফাইল">
+<label><input id="ok" type="checkbox"> আমি প্রাপ্তবয়স্ক এবং এটি আমার নিজের কণ্ঠ</label>
+<button class="go" id="clone">কণ্ঠ ক্লোন করুন</button></section>
+
+<section id="stt"><h2>ভয়েস থেকে লেখা</h2>
+<button id="mic">🎙️ বলা শুরু</button><label>অথবা অডিও ফাইল<input id="sfile" type="file" accept="audio/*"></label>
+<button class="go" id="stt">লেখায় রূপান্তর</button></section>
+
+<section id="tts"><h2>লেখা থেকে কণ্ঠ</h2>
+<div>সংরক্ষিত: <button data-slot="male">পুরুষ</button><button data-slot="female">মহিলা</button><button data-slot="child">শিশু</button></div>
+<select id="voice" aria-label="কণ্ঠ"></select>
+<button id="pin">এই কণ্ঠ সংরক্ষণ</button><select id="slot" aria-label="কোন ঘরে"><option value="male">পুরুষ হিসেবে</option><option value="female">মহিলা হিসেবে</option><option value="child">শিশু হিসেবে</option></select>
+<button id="del">নির্বাচিত ক্লোন মুছুন</button>
+<select id="lang" aria-label="ভাষা"><option value="bn">শুদ্ধ প্রমিত বাংলা</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option><option value="bn-i">ইসলামিক গাম্ভীর্যপূর্ণ বাংলা</option><option value="ar-i">ইসলামিক গাম্ভীর্যপূর্ণ আরবি</option><option value="ur-i">ইসলামিক গাম্ভীর্যপূর্ণ উর্দু</option><option value="en-i">ইসলামিক গাম্ভীর্যপূর্ণ ইংরেজি</option><option value="mix-i">মিশ্র ভাষা (বয়ানের ভঙ্গি)</option></select>
+<textarea id="text" rows="6" maxlength="4900" dir="auto" placeholder="এখানে লিখুন"></textarea>
+<button id="spell">বানান যাচাই</button><div id="fix" hidden><textarea id="fixed" rows="6" dir="auto" aria-label="সংশোধিত লেখা"></textarea><button id="use">সংশোধনটি গ্রহণ করুন</button></div>
+<label>ভঙ্গি<select id="tone"><option value="">স্বাভাবিক</option><option value="calm">শান্ত</option><option value="excited">উচ্ছ্বসিত</option><option value="whispering">ফিসফিস</option></select></label>
+<label>শোনার গতি<input id="speed" type="range" min="0.7" max="1.3" step="0.1" value="1"></label>
+<button class="go" id="speak">কণ্ঠ তৈরি করুন</button>
+<audio id="out" controls hidden></audio><a id="dl" download="rts-voice.wav" hidden>⬇️ WAV ডাউনলোড</a></section>
+
+</main>
+<footer>Developed by rahimuddinnet.BD<br>✉️ <a href="mailto:ibnuhelal@gmail.com">ibnuhelal@gmail.com</a><br>💬 <a href="https://wa.me/8801576714719">WhatsApp 01576714719</a></footer>
+<div id="msg" role="status"></div>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+async function api(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{'x-rts':'1',...opt.headers}});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(JSON.stringify(j.detail||j.error||r.status))}
+  return r;
+}
+const run=(btn,fn)=>btn.onclick=async()=>{btn.disabled=true;say('অপেক্ষা করুন…');try{say(await fn()||'')}catch(e){say('সমস্যা: '+e.message)}btn.disabled=false};
+const BASE=[['Puck','পুরুষ কণ্ঠ: Puck'],['Charon','পুরুষ কণ্ঠ: Charon'],['Kore','মহিলা কণ্ঠ: Kore'],['Zephyr','মহিলা কণ্ঠ: Zephyr'],['Leda','তারুণ্যময় কণ্ঠ: Leda']];
+async function load(){
+  const fill=own=>$('voice').replaceChildren(...own.map(v=>new Option('★ '+v.name,v.id)),...BASE.map(([id,n])=>new Option(n,id)));
+  fill([]);fill(await(await api('/api/voices')).json());
+}
+const toWav=async blob=>{
+  const ac=new AudioContext(),src=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
+  const off=new OfflineAudioContext(1,Math.ceil(src.duration*24000),24000),n=off.createBufferSource();n.buffer=src;n.connect(off.destination);n.start();
+  const d=(await off.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2));
+  const str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+d.length*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,d.length*2,true);
+  d.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+  const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([v]))});
+  return{data:url.split(',')[1],seconds:src.duration};
+};
+const post=(url,o)=>api(url,{method:'POST',body:JSON.stringify(o)});
+const takes={};
+function mic(btn,file,key){
+  let r;
+  $(btn).onclick=async()=>{
+    if(r?.state==='recording'){r.stop();return}
+    try{
+      const s=await navigator.mediaDevices.getUserMedia({audio:true}),c=[];
+      r=new MediaRecorder(s);r.ondataavailable=e=>c.push(e.data);
+      r.onstop=()=>{s.getTracks().forEach(t=>t.stop());takes[key]=new Blob(c,{type:r.mimeType});$(file).value='';$(btn).textContent='✅ রেকর্ড হয়েছে (আবার)'};
+      r.start();$(btn).textContent='⏹️ থামান';
+    }catch(e){say('মাইক্রোফোনের অনুমতি দিন')}
+  };
+  $(file).onchange=()=>takes[key]=$(file).files[0];
+}
+mic('rec1','f1','source');mic('rec2','f2','consent');mic('mic','sfile','speech');
+const PHRASE={'bn': 'আমি এই ভয়েসের মালিক এবং আমি একটি সিন্থেটিক ভয়েস মডেল তৈরি করতে এই ভয়েস ব্যবহার করে Google-এর সাথে সম্মতি দিচ্ছি।', 'ar': 'أنا مالك هذا الصوت وأوافق على أن تستخدم Google هذا الصوت لإنشاء نموذج صوتي اصطناعي.', 'en': 'I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.'};
+$('clang').onchange=()=>$('phrase').textContent=PHRASE[$('clang').value];$('clang').onchange();
+run($('clone'),async()=>{
+  if(!$('ok').checked)return 'আগে ঘোষণার ঘরে টিক দিন';
+  if(!$('name').value||!takes.source||!takes.consent)return 'নাম, নমুনা ও সম্মতির অডিও দিন';
+  const a=await toWav(takes.source);if(a.seconds<10||a.seconds>30)return 'নমুনা ১০–৩০ সেকেন্ডের হতে হবে';
+  await post('/api/clone',{name:$('name').value,source:a.data,consent:(await toWav(takes.consent)).data});
+  await load();return 'ক্লোন তৈরি হয়েছে (★ চিহ্নিত)';
+});
+run($('speak'),async()=>{
+  const style=[$('tone').value,$('lang').value.endsWith('-i')?'solemn, dignified Islamic sermon delivery':''].filter(Boolean).join(', ');
+  const r=await post('/api/speak',{voice:$('voice').value,text:$('text').value.trim(),style});
+  const url=URL.createObjectURL(await r.blob());$('out').src=url;$('out').hidden=false;$('out').playbackRate=+$('speed').value;$('dl').href=url;$('dl').hidden=false;return 'তৈরি হয়েছে';
+});
+run($('del'),async()=>{
+  if(!$('del').dataset.sure){$('del').dataset.sure=1;return 'মুছতে বোতামটি আবার চাপুন'}
+  delete $('del').dataset.sure;await api('/api/voices/'+$('voice').value,{method:'DELETE'});await load();return 'মোছা হয়েছে';
+});
+$('voice').onchange=()=>delete $('del').dataset.sure;
+$('speed').oninput=()=>$('out').playbackRate=+$('speed').value;
+$('lang').onchange=()=>{const l=$('lang').value.split('-')[0],t=$('text');t.lang=l;t.dir=['ar','ur'].includes(l)?'rtl':'auto';t.style.fontFamily=l==='ar'?"'Noto Naskh Arabic'":l==='ur'?"'Noto Nastaliq Urdu'":'inherit'};
+$('pin').onclick=()=>{try{localStorage.setItem('rts-'+$('slot').value,$('voice').value);say('সংরক্ষিত হয়েছে')}catch(e){say('সংরক্ষণ করা গেল না')}};
+document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{let id;try{id=localStorage.getItem('rts-'+b.dataset.slot)}catch(e){}if(id){$('voice').value=id;say(b.textContent+' কণ্ঠ নির্বাচিত')}else say('আগে একটি কণ্ঠ বেছে এই ঘরে সংরক্ষণ করুন')});
+run($('stt'),async()=>{
+  if(!takes.speech)return 'আগে বলুন বা ফাইল দিন';
+  const a=await toWav(takes.speech);if(a.seconds>300)return 'একবারে সর্বোচ্চ ৫ মিনিট';
+  const j=await(await post('/api/transcribe',{audio:a.data})).json();
+  $('text').value=($('text').value+'\n'+j.text).trim();tab('tts');return 'ভয়েস ওভারের বাক্সে লেখা এসেছে';
+});
+run($('spell'),async()=>{
+  const j=await(await api('/api/spell',{method:'POST',body:JSON.stringify({text:$('text').value})})).json();
+  $('fixed').value=j.text;$('fix').hidden=false;return 'সংশোধিত লেখা মিলিয়ে দেখুন';
+});
+$('use').onclick=()=>{$('text').value=$('fixed').value;$('fix').hidden=true};
+const tab=t=>document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-current',b.dataset.tab===t);$(b.dataset.tab).hidden=b.dataset.tab!==t});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));tab('tts');
+load().catch(e=>say('কণ্ঠ আনা যায়নি: '+e.message));
+</script></body></html>

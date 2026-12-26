@@ -1,0 +1,6 @@
+{
+  "name": "RTS Voice",
+  "description": "নিজের কণ্ঠে বাংলা, ইংরেজি, আরবি ও উর্দু ভয়েস ওভার, ভয়েস থেকে লেখা, বানান যাচাই ও কণ্ঠ ক্লোন স্টুডিও।",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
